@@ -1,0 +1,119 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: moodle-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: secure_password_change_me
+      MYSQL_DATABASE: slms5_test
+      MYSQL_USER: bn_moodle
+      MYSQL_PASSWORD: secure_password_change_me
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - moodle-network
+    labels:
+      - "com.docker.compose.service=mysql"
+
+  moodle:
+    build: .
+    container_name: moodle-app
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      MOODLE_DATABASE_HOST: mysql
+      MOODLE_DATABASE_PORT_NUMBER: 3306
+      MOODLE_DATABASE_USER: bn_moodle
+      MOODLE_DATABASE_PASSWORD: secure_password_change_me
+      MOODLE_DATABASE_NAME: slms5_test
+    volumes:
+      - ./moodle-source:/var/www/html
+      - ./moodledata:/var/www/moodledata
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - moodle-network
+    labels:
+      - "com.docker.compose.service=moodle"
+
+  # cAdvisor for container metrics
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: custom-cadvisor
+    restart: always
+    ports:
+      - "8082:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    privileged: true
+    devices:
+      - /dev/kmsg
+    networks:
+      - moodle-network
+    labels:
+      - "com.docker.compose.service=cadvisor"
+
+  # Node Exporter for system metrics
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: custom-node-exporter
+    restart: always
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    networks:
+      - moodle-network
+    labels:
+      - "com.docker.compose.service=node-exporter"
+
+  # Grafana Agent for metrics and logs collection
+  grafana-agent:
+    image: grafana/agent:latest
+    container_name: custom-grafana-agent
+    restart: always
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./grafana-agent-config.yml:/etc/agent/agent.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - grafana-agent-data:/tmp
+    command:
+      - --config.file=/etc/agent/agent.yaml
+      - --server.http.address=0.0.0.0:12345
+      - --server.http.address=0.0.0.0:12345
+    depends_on:
+      - cadvisor
+      - node-exporter
+    networks:
+      - moodle-network
+    labels:
+      - "com.docker.compose.service=grafana-agent"
+
+volumes:
+  mariadb_data:
+    driver: local
+  grafana-agent-data:
+    driver: local
+
+networks:
+  moodle-network:
+    driver: bridge

@@ -1,0 +1,71 @@
+# Moodle Source Code (should be cloned separately)
+moodle-manual-setup/moodle-source/
+
+# Moodle Data Directory (user uploads, cache, sessions)
+moodle-manual-setup/moodledata/
+
+# Sensitive Configuration Files
+moodle-manual-setup/moodle-source/config.php
+*.env
+.env.local
+.env.*.local
+
+# Grafana Agent Config (contains API tokens)
+moodle-manual-setup/grafana-agent-config.yml
+
+# SSL Certificates
+moodle-manual-setup/ssl-certs/
+*.pem
+*.key
+*.crt
+*.csr
+
+# Backup Files
+*.backup
+*-backup
+backup-*
+*.bak
+*.old
+
+# Logs
+*.log
+logs/
+moodle-manual-setup/moodledata/*.log
+
+# Node Modules (if any)
+node_modules/
+moodle-manual-setup/moodle-source/node_modules/
+
+# Vendor Dependencies (if any)
+vendor/
+moodle-manual-setup/moodle-source/vendor/
+
+# IDE and Editor Files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Docker Volumes Data
+moodle-manual-setup/backups/
+*.sql
+*.sql.gz
+*.tar.gz
+
+# Temporary Files
+tmp/
+temp/
+*.tmp
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
